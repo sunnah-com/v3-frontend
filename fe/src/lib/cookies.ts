@@ -12,12 +12,18 @@ export function getCookie(name: string): string | null {
     return null; // Return null if running on the server
   }
 
+  const encodedName = encodeURIComponent(name);
   const cookies = document.cookie.split(';');
   for (let i = 0; i < cookies.length; i++) {
     const cookie = cookies[i].trim();
     // Check if this cookie starts with the name we're looking for
-    if (cookie.startsWith(name + '=')) {
-      return decodeURIComponent(cookie.substring(name.length + 1));
+    if (cookie.startsWith(encodedName + '=')) {
+      const rawValue = cookie.substring(encodedName.length + 1);
+      try {
+        return decodeURIComponent(rawValue);
+      } catch {
+        return rawValue;
+      }
     }
   }
   return null;
@@ -25,7 +31,7 @@ export function getCookie(name: string): string | null {
 
 /**
  * Set a cookie with the given name and value
- * @param name The name of the cookie
+ * @param name The name of the cookie to set
  * @param value The value to set
  * @param options Optional cookie options
  */
@@ -52,16 +58,18 @@ export function setCookie(
     cookie += `; path=${options.path}`;
   }
 
-  if (options.expires) {
+  if (options.expires !== undefined) {
+    let expiresDate: Date;
     if (typeof options.expires === 'number') {
-      const date = new Date();
-      date.setTime(date.getTime() + options.expires * 1000);
-      options.expires = date;
+      expiresDate = new Date();
+      expiresDate.setTime(expiresDate.getTime() + options.expires * 1000);
+    } else {
+      expiresDate = options.expires;
     }
-    cookie += `; expires=${options.expires.toUTCString()}`;
+    cookie += `; expires=${expiresDate.toUTCString()}`;
   }
 
-  if (options.maxAge) {
+  if (options.maxAge !== undefined) {
     cookie += `; max-age=${options.maxAge}`;
   }
 
